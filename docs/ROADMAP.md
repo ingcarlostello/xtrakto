@@ -279,7 +279,7 @@ The human decides before the phase starts. The agent may propose options with tr
 - [x] 12.3e Card payments across accounts
 - [x] 12.4a [HUMAN] Usury rates by month
 - [x] 12.4b The card's rate against usury
-- [ ] 12.5a What a card costs and what's due
+- [x] 12.5a What a card costs and what's due
 - [ ] 12.5b Paying only the minimum
 
 **Stage 13 — "Pregúntale a tu extracto": chat agent** _(outline)_
@@ -2726,7 +2726,23 @@ It came out at about 410 lines of code added and 30 deleted, without tests, comm
 
 **Done when:** each insight is tested and says nothing when its data is missing.
 
-**Commit:** `feat: what a card costs and what's due`
+Decided with the human when it started (2026-11-27):
+
+- **What a card costs** reads in "Dónde se fue más": its "Costos del banco" tile names each cost. With interest or late interest it's "Costos del banco · revisar", on the attention surface and among the tiles however small, as the 4x1000's, with what avoids the interest.
+- **What's due** stays in "Tu tarjeta" (12.3c), which now says how long is left while it's due, by today in Bogotá: "Te quedan 12 días.", "Vence hoy.".
+- **A savings account's payments to a card without its statement** ask for it in Categorías, under "Pago de tarjetas", with "Ir a Subir".
+
+Found while building it (2026-11-27):
+
+- **Insurance stays out:** none of the human's four card statements prints one (counts only), and the rules name only texts seen in real files.
+- **The costs come from the movements,** by the card rules that named them (12.3a) while they're still "Costos del banco". So a quarter adds up its statements' costs, and a cost the user moved to another category leaves the tile with its amount.
+- **Late interest reads "mora",** after the interest, so "y" never comes before "intereses".
+- **A payment without its card** is one of the savings account's card payments that met no card's movement (12.3e) and waits for no review. A PSE payment the review still asks about isn't counted, since it may not be a card's.
+- **The local seed** saves without ingestion, so its savings account's card payments ask for their cards' statements.
+
+It came out at about 250 lines of code added and 34 deleted, without tests, comments or blank lines, in commits of one pull request: the design rules, core, the database, the app, and the documents.
+
+**Commits:** `docs(rules): what a card costs and what's due`, `feat(core): a card's costs and its payments without a statement`, `feat(db): payments to a card without its statement`, `feat(web): what a card costs and what's due`, then `docs: what a card costs and what's due`
 
 #### 12.5b Paying only the minimum
 
