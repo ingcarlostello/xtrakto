@@ -111,6 +111,8 @@ export const CATEGORIES_COPY = {
     // The cards the period's payments reached (12.3e): "Ver tu tarjeta Nu
     // ••••5678".
     seeYour: "Ver tu",
+    // After the payments to a card whose statement is missing (12.5a).
+    toUpload: "Ir a Subir",
   },
   rules: {
     title: "Tus reglas",

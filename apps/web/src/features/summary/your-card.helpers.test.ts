@@ -1,5 +1,6 @@
 import {
   amountMinorSchema,
+  localDateSchema,
   periodSchema,
   type PreparedCard,
   preparedCardSchema,
@@ -85,8 +86,14 @@ const figuresOf = (
   card,
 });
 
+// A day after September's statement was due, as most of these tests read it.
+const AFTER_DUE = localDateSchema.parse("2026-10-20");
+
 const viewOf = (...cardFigures: CardFigures[]) =>
-  yourCardView({ account: NU_CARD, cardFigures, usuryRates: new Map() });
+  yourCardView(
+    { account: NU_CARD, cardFigures, usuryRates: new Map() },
+    AFTER_DUE,
+  );
 
 // September's usury, invented: 28,34% a year is 2.1010% a month.
 const SEPTEMBER_USURY = new Map([["2026-09", 283_400]]);
@@ -175,11 +182,14 @@ describe("yourCardView", () => {
 
   it("shows its rate for purchases against the usury of the month its statement closed in (12.4b)", () => {
     const rateIn = (card: PreparedCard) =>
-      yourCardView({
-        account: NU_CARD,
-        cardFigures: [figuresOf(card)],
-        usuryRates: SEPTEMBER_USURY,
-      }).rate;
+      yourCardView(
+        {
+          account: NU_CARD,
+          cardFigures: [figuresOf(card)],
+          usuryRates: SEPTEMBER_USURY,
+        },
+        AFTER_DUE,
+      ).rate;
 
     expect(
       rateIn(
@@ -214,12 +224,33 @@ describe("yourCardView", () => {
       line: "Tasa de compras: 2,05% al mes, 27,57% efectivo anual.",
     });
     expect(
-      yourCardView({
-        account: NU_CARD,
-        cardFigures: [figuresOf(bancolombia(0))],
-        usuryRates: SEPTEMBER_USURY,
-      }),
+      yourCardView(
+        {
+          account: NU_CARD,
+          cardFigures: [figuresOf(bancolombia(0))],
+          usuryRates: SEPTEMBER_USURY,
+        },
+        AFTER_DUE,
+      ),
     ).not.toHaveProperty("rate");
+  });
+
+  it("says how long is left to pay while it's due, and nothing once the date passed (12.5a)", () => {
+    // Nu's September is due on 4 October.
+    const leftOn = (today: string) =>
+      yourCardView(
+        {
+          account: NU_CARD,
+          cardFigures: [figuresOf(NU)],
+          usuryRates: new Map(),
+        },
+        localDateSchema.parse(today),
+      ).due?.left;
+
+    expect(leftOn("2026-09-22")).toBe("Te quedan 12 días.");
+    expect(leftOn("2026-10-03")).toBe("Te queda 1 día.");
+    expect(leftOn("2026-10-04")).toBe("Vence hoy.");
+    expect(leftOn("2026-10-05")).toBeUndefined();
   });
 
   it("shows no figures without a statement that reconciles", () => {

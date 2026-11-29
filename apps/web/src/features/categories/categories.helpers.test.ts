@@ -194,6 +194,24 @@ describe("movedView", () => {
     expect(rows.find(({ key }) => key === "investment")?.links).toBeUndefined();
   });
 
+  it("asks for the statement of a card the period's payments didn't reach (12.5a)", () => {
+    const rowOf = (key: string, paymentsWithoutCard: number) =>
+      movedView(categoriesOf(ROWS).summary, [], paymentsWithoutCard).rows.find(
+        (row) => row.key === key,
+      );
+    const cardRow = (paymentsWithoutCard: number) =>
+      rowOf("credit_card_payment", paymentsWithoutCard);
+
+    expect(cardRow(2)?.withoutStatement).toBe(
+      "2 pagos a una tarjeta cuyo extracto no tenemos. Súbelo para ver en qué gastaste.",
+    );
+    expect(cardRow(1)?.withoutStatement).toBe(
+      "1 pago a una tarjeta cuyo extracto no tenemos. Súbelo para ver en qué gastaste.",
+    );
+    expect(cardRow(0)).not.toHaveProperty("withoutStatement");
+    expect(rowOf("investment", 2)).not.toHaveProperty("withoutStatement");
+  });
+
   it.each([
     {
       rows: ROWS.slice(6, 9),

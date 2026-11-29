@@ -129,6 +129,11 @@ export const SUMMARY_COPY = {
     inFavorOn: "Saldo a favor al",
     // "Fecha límite de pago: 4 de octubre".
     dueOn: "Fecha límite de pago:",
+    // How long is left while it's due (12.5a): "Te quedan 12 días.", "Te
+    // queda 1 día.", "Vence hoy.".
+    left: { one: "Te queda", other: "Te quedan" },
+    days: { one: "día", other: "días" },
+    dueToday: "Vence hoy.",
     nothingDue: "No tienes pagos pendientes.",
     minimum: "Pago mínimo",
     total: "Pago total",

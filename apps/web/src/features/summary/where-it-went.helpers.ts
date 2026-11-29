@@ -1,4 +1,5 @@
 import {
+  cardCostsInsight,
   type CategoryId,
   type CategoryTotal,
   cashInsight,
@@ -16,6 +17,7 @@ import { channelWords, usedChannels } from "@/utils/channel-text.helpers";
 import { countText } from "@/utils/count-text.utils";
 import { joined } from "@/utils/list-text.utils";
 import { boxAmount } from "@/utils/money-text.utils";
+import { isCard } from "@/utils/account-label.helpers";
 import { pageDays } from "@/utils/card-cycles.helpers";
 import { categoryLabel } from "@/utils/category-label.helpers";
 import { percentOf } from "@/utils/percent.utils";
@@ -89,23 +91,37 @@ const paymentsText = (
   return `${countText(count, COPY.payments)}${by}.`;
 };
 
-// What the bank's text doesn't say, in its insight's words: the cash
-// withdrawn, or what a gateway paid.
-const noDetailOf = (
-  categoryId: CategoryId,
-  movements: readonly PeriodMovement[],
-): InsightText | undefined => {
-  const insight = NO_DETAIL.get(categoryId)?.(movements);
+// What a card's costs were, in their insight's words (12.5a); none for any
+// other account.
+const cardCostsOf = ({
+  account,
+  movements,
+}: AccountSummary): InsightText | undefined => {
+  if (!isCard(account)) return undefined;
+  const insight = cardCostsInsight(movements);
   return insight && insightText(insight);
 };
 
-// A category's share of the real spending, and what we know of it: what its
-// bank text doesn't say, its fixed payments, or its payments and channels.
+// What a category's tile says in its insight's words: what the bank's text
+// doesn't say, the cash withdrawn or what a gateway paid; or, on a card,
+// what each of its costs was (12.5a).
+const insightOf = (
+  categoryId: CategoryId,
+  summary: AccountSummary,
+): InsightText | undefined => {
+  if (categoryId === BANK_COSTS) return cardCostsOf(summary);
+  const insight = NO_DETAIL.get(categoryId)?.(summary.movements);
+  return insight && insightText(insight);
+};
+
+// A category's share of the real spending, and what we know of it: its
+// insight's words, its fixed payments, or its payments and channels.
 const categoryTile = (
   row: CategoryTotal,
-  { movements, summary, fixedPayments, period, cycles }: AccountSummary,
+  accountSummary: AccountSummary,
 ): SpendingTile => {
-  const noDetail = noDetailOf(row.categoryId, movements);
+  const { movements, summary, fixedPayments, period, cycles } = accountSummary;
+  const noDetail = insightOf(row.categoryId, accountSummary);
   const fixed = paidIn(fixedPayments, {
     categoryId: row.categoryId,
     days: pageDays(period, cycles),
@@ -145,16 +161,29 @@ const bankCostsTile = ({
   };
 };
 
+// A card's costs to check (12.5a): its tile, however small, when it charged
+// interest or late interest.
+const cardCostsTile = (summary: AccountSummary): SpendingTile | undefined => {
+  const row = summary.summary.spendingByCategory.find(
+    ({ categoryId }) => categoryId === BANK_COSTS,
+  );
+  return row && cardCostsOf(summary)?.needsAttention
+    ? categoryTile(row, summary)
+    : undefined;
+};
+
 /**
  * "Dónde se fue más" (docs/ui/v8-01): the categories that weigh most in
  * real spending, each with its share and what we know of it, and the bank's
- * costs when it charged the 4x1000, to check. Four at most; none without
- * real spending.
+ * costs to check: the 4x1000 a savings account was charged, or a card's
+ * interest (12.5a). Four at most; none without real spending.
  */
 export const spendingTiles = (
   summary: AccountSummary,
 ): readonly SpendingTile[] => {
-  const bankCosts = bankCostsTile(summary);
+  const bankCosts = isCard(summary.account)
+    ? cardCostsTile(summary)
+    : bankCostsTile(summary);
   const categories = summary.summary.spendingByCategory
     .filter(
       ({ categoryId }) => bankCosts === undefined || categoryId !== BANK_COSTS,

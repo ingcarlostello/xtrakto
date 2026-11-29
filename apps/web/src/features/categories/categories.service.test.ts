@@ -126,7 +126,7 @@ describe.skipIf(!testDatabase)("an account's categories", () => {
     expect(categories?.period).toEqual(THIRD_QUARTER);
   });
 
-  it("names the cards a period's payments reached, by their pairs (12.3e)", async () => {
+  it("names the cards a period's payments reached, by their pairs (12.3e), and counts those that reached none (12.5a)", async () => {
     const clerkUserId = `test_${randomUUID()}`;
     const userId: UserId = await findOrCreateUser(app.db, clerkUserId);
     const accountId = await withUserContext(app.db, userId, (ctx) =>
@@ -143,6 +143,8 @@ describe.skipIf(!testDatabase)("an account's categories", () => {
         formatId: "bancolombia-movements-export",
         extractedContent: monthExport({ year: 2026, month: 9 }, [
           [4, "PAGO PSE NU COLOMBIA", -500_000],
+          // A card payment no card of the user's received.
+          [20, "PAGO SUC VIRT TC MASTERCARD", -300_000],
         ]),
         accountId,
       },
@@ -171,6 +173,7 @@ describe.skipIf(!testDatabase)("an account's categories", () => {
     expect(categories?.paidCards).toMatchObject([
       { bankId: "nu", accountType: "credit_card", last4: "1234" },
     ]);
+    expect(categories?.paymentsWithoutCard).toBe(1);
   });
 
   it("reads nothing for a user without movements", async () => {

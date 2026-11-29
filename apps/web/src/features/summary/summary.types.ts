@@ -140,6 +140,8 @@ export type YourCardView = {
   /** "Fecha límite de pago: 4 de octubre" over the minimum and the total, or that nothing is due. */
   readonly due?: {
     readonly label: string;
+    /** "Te quedan 12 días.", while it's due (12.5a). */
+    readonly left?: string;
     readonly payments: readonly BoxFigure[];
   };
   /** "Tarjeta de crédito · Nu ••••5678". */

@@ -7,6 +7,8 @@ import { CATEGORIES_COPY } from "../categories.constants";
 import type { MovedLink, MovedRow } from "../categories.types";
 
 const COPY = CATEGORIES_COPY.moved;
+// A way on from a row: to a card's summary (12.3e), or to upload (12.5a).
+const WAY_ON = "self-start text-sm font-semibold text-primary hover:underline";
 
 // Where money went, with its bar against the most; or what came back, and
 // that it isn't income.
@@ -31,14 +33,18 @@ function Row({ row }: { row: MovedRow }) {
         )}
         {row.note && <p className="text-meta text-ink-muted">{row.note}</p>}
         {row.links?.map((link) => (
-          <Link
-            key={link.key}
-            href={link.href}
-            className="self-start text-sm font-semibold text-primary hover:underline"
-          >
+          <Link key={link.key} href={link.href} className={WAY_ON}>
             {link.label}
           </Link>
         ))}
+        {row.withoutStatement && (
+          <>
+            <p className="text-meta text-ink-muted">{row.withoutStatement}</p>
+            <Link href="/upload" className={WAY_ON}>
+              {COPY.toUpload}
+            </Link>
+          </>
+        )}
       </div>
     </li>
   );
@@ -47,16 +53,19 @@ function Row({ row }: { row: MovedRow }) {
 /**
  * "Movido no es gasto" (docs/ui/v8-05): what went out to the user's own
  * investment, accounts and cards, the most first, and what came back; the
- * card payments' row with the way to each card they reached (12.3e).
+ * card payments' row with the way to each card they reached (12.3e), and
+ * to upload the statement of those they didn't (12.5a).
  */
 export function MovedNotSpending({
   summary,
   cardLinks,
+  paymentsWithoutCard,
 }: {
   summary: PeriodSummary;
   cardLinks: readonly MovedLink[];
+  paymentsWithoutCard: number;
 }) {
-  const { subtitle, rows } = movedView(summary, cardLinks);
+  const { subtitle, rows } = movedView(summary, cardLinks, paymentsWithoutCard);
   return (
     <Card variant="card" className="gap-0">
       <CardHeader className="pb-2">

@@ -66,6 +66,7 @@ export default async function CategoriesPage({
           <MovedNotSpending
             summary={categories.summary}
             cardLinks={paidCardLinks(categories)}
+            paymentsWithoutCard={categories.paymentsWithoutCard}
           />
           {gateways && <InsightTile {...gateways} />}
           <YourRules rules={categories.rules} />
