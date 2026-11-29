@@ -18,6 +18,7 @@ import {
 import type { RecurringPayment } from "../recurring/recurring.types";
 import { INSIGHT_COPY as COPY } from "./insights.constants";
 import type {
+  CardCostsInsight,
   GmfTaxInsight,
   Insight,
   InsightText,
@@ -127,6 +128,30 @@ const recurringRoseText = ({
   };
 };
 
+// "a, b y c".
+const listed = (items: readonly string[], and: string): string =>
+  items.length < 2
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`;
+
+// "Intereses $45.000, mora $1.200 y cuota de manejo $32.900", and what
+// avoids the interest when it charged any (12.5a).
+const cardCostsText = ({ costs }: CardCostsInsight): InsightText => {
+  const { cardCosts: copy } = COPY;
+  const hasInterest = costs.some(
+    ({ cost }) => cost === "interest" || cost === "late_interest",
+  );
+  const items = costs.map(
+    ({ cost, total }) =>
+      `${copy.names[cost]} ${withoutSign(total.amountMinor)}`,
+  );
+  return {
+    title: capitalized(listed(items, copy.and)),
+    note: hasInterest ? copy.avoid : copy.apart,
+    needsAttention: hasInterest,
+  };
+};
+
 /** An insight in words, its numbers written in, as its tile reads it. */
 export const insightText = (insight: Insight): InsightText => {
   switch (insight.kind) {
@@ -150,5 +175,16 @@ export const insightText = (insight: Insight): InsightText => {
       return newRecurringText(insight);
     case "recurring_rose":
       return recurringRoseText(insight);
+    case "card_costs":
+      return cardCostsText(insight);
+    case "card_payments_without_statement":
+      return {
+        title: countText(
+          insight.count,
+          COPY.cardPaymentsWithoutStatement.title,
+        ),
+        note: COPY.cardPaymentsWithoutStatement.note,
+        needsAttention: false,
+      };
   }
 };

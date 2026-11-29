@@ -1,6 +1,7 @@
 import "server-only";
 import { summarizeMovements } from "@xtrakto/core";
 import {
+  countPaymentsWithoutCard,
   findUserId,
   listPaidCards,
   listSummaryMovements,
@@ -17,9 +18,10 @@ import type { AccountCategories } from "./categories.types";
 /**
  * The signed-in user's categories, in the account and period the URL asks,
  * a year too (10.2b), or the latest: the period's movements that count and what they add up to
- * (`summarizeMovements`), and the user's own rules. `null` until a movement
- * counts; reading never creates the user's row. The Clerk id must come from
- * the session.
+ * (`summarizeMovements`), the user's own rules, and on a savings account the
+ * cards its payments reached (12.3e) and how many met none (12.5a). `null`
+ * until a movement counts; reading never creates the user's row. The Clerk
+ * id must come from the session.
  */
 export const getCategories = async (
   clerkUserId: string,
@@ -41,11 +43,17 @@ export const getCategories = async (
       movements,
       summary: summarizeMovements(movements),
       rules: await listUserCategoryRules(ctx),
-      paidCards: isCard(located.account)
-        ? []
-        : await listPaidCards(ctx, {
-            accountId: located.account.id,
-            period: days,
+      ...(isCard(located.account)
+        ? { paidCards: [], paymentsWithoutCard: 0 }
+        : {
+            paidCards: await listPaidCards(ctx, {
+              accountId: located.account.id,
+              period: days,
+            }),
+            paymentsWithoutCard: await countPaymentsWithoutCard(ctx, {
+              accountId: located.account.id,
+              period: days,
+            }),
           }),
     };
   });

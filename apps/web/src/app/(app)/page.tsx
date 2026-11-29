@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ExampleBanner } from "@/features/example/components/ExampleBanner";
 import { ExploreExampleButton } from "@/features/example/components/ExploreExampleButton";
 import { EXAMPLE_COPY } from "@/features/example/example.constants";
+import { todayInBogota } from "@/features/recurring/recurring-calendar.service";
 import { PendingReviewBanner } from "@/features/review/components/PendingReviewBanner";
 import { AccountCard } from "@/features/summary/components/AccountCard";
 import { DayByDayChart } from "@/features/summary/components/DayByDayChart";
@@ -123,7 +124,7 @@ export default async function SummaryPage({ searchParams }: PageProps<"/">) {
       <div className="grid w-full items-start gap-5.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <GlanceSection summary={summary} />
         {isCard(summary.account) ? (
-          <YourCard summary={summary} />
+          <YourCard summary={summary} today={todayInBogota()} />
         ) : (
           <AccountCard summary={summary} />
         )}

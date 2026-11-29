@@ -30,6 +30,57 @@ const ENERGY: RecurringPayment = {
 };
 
 describe("insightText", () => {
+  it("names a card's costs and, with interest, what avoids it (12.5a)", () => {
+    expect(
+      insightText({
+        kind: "card_costs",
+        costs: [
+          { cost: "interest", total: total(-4_500_000, 1) },
+          { cost: "late_interest", total: total(-120_000, 1) },
+          { cost: "fee", total: total(-3_290_000, 1) },
+        ],
+      }),
+    ).toEqual({
+      title: "Intereses $45.000, mora $1.200 y cuota de manejo $32.900",
+      note: "Pagar el total antes de la fecha límite evita los intereses.",
+      needsAttention: true,
+    });
+    // Late interest alone is paid for paying late, too.
+    expect(
+      insightText({
+        kind: "card_costs",
+        costs: [{ cost: "late_interest", total: total(-120_000, 1) }],
+      }),
+    ).toEqual({
+      title: "Mora $1.200",
+      note: "Pagar el total antes de la fecha límite evita los intereses.",
+      needsAttention: true,
+    });
+    expect(
+      insightText({
+        kind: "card_costs",
+        costs: [{ cost: "conversion", total: total(-173_000, 2) }],
+      }),
+    ).toEqual({
+      title: "Comisiones por cambio de moneda $1.730",
+      note: "Es lo que cobró tu tarjeta aparte de tus compras.",
+      needsAttention: false,
+    });
+  });
+
+  it("asks for the statement of a card its payments reached (12.5a)", () => {
+    expect(
+      insightText({ kind: "card_payments_without_statement", count: 1 }),
+    ).toEqual({
+      title: "1 pago a una tarjeta cuyo extracto no tenemos",
+      note: "Súbelo para ver en qué gastaste.",
+      needsAttention: false,
+    });
+    expect(
+      insightText({ kind: "card_payments_without_statement", count: 2 }).title,
+    ).toBe("2 pagos a una tarjeta cuyo extracto no tenemos");
+  });
+
   it("says when the 4x1000 was charged and to check the exemption", () => {
     expect(
       insightText({

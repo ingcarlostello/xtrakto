@@ -1,5 +1,6 @@
 import { AttentionLine } from "@/components/attention-line/AttentionLine";
 import { StatementIllustration } from "@/components/empty-state/StatementIllustration";
+import type { LocalDate } from "@xtrakto/core";
 import { StatusPill } from "@/components/status-pill/StatusPill";
 import { Card } from "@/components/ui/card";
 import { SUMMARY_COPY } from "../summary.constants";
@@ -25,12 +26,16 @@ function Boxes({ figures }: { figures: YourCardView["figures"] }) {
   );
 }
 
-// "Fecha límite de pago: 4 de octubre" over the minimum and the total.
+// "Fecha límite de pago: 4 de octubre", how long is left (12.5a), and the
+// minimum and the total.
 function Due({ due }: Pick<YourCardView, "due">) {
   if (!due) return null;
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm font-semibold text-ink-secondary">{due.label}</p>
+      <div className="flex flex-col gap-0.5">
+        <p className="text-sm font-semibold text-ink-secondary">{due.label}</p>
+        {due.left && <p className="text-caption text-ink-muted">{due.left}</p>}
+      </div>
       <Boxes figures={due.payments} />
     </div>
   );
@@ -57,12 +62,19 @@ function Rate({ rate }: Pick<YourCardView, "rate">) {
 /**
  * "Tu tarjeta" (12.3c, design-system.md §9 account card), in "Tu cuenta"'s
  * place: the debt on the day its latest statement was cut, the card, what's
- * due and by when, its limit and what's available, its rate for purchases
+ * due and by when with how long is left by `today` (12.5a), its limit and
+ * what's available, its rate for purchases
  * against its month's usury (12.4b), and the status pill, beside the
  * statement illustration from `sm`.
  */
-export function YourCard({ summary }: { summary: AccountSummary }) {
-  const view = yourCardView(summary);
+export function YourCard({
+  summary,
+  today,
+}: {
+  summary: AccountSummary;
+  today: LocalDate;
+}) {
+  const view = yourCardView(summary, today);
   return (
     <section aria-labelledby="your-card" className="flex flex-col gap-3.5">
       <div className="flex flex-col gap-0.5">

@@ -53,4 +53,25 @@ export const INSIGHT_COPY = {
       other: "Revisa por qué subió.",
     },
   },
+  cardCosts: {
+    // "Intereses $45.000, mora $1.200 y cuota de manejo $32.900": what each
+    // cost was, interest first, so no other cost reads "y intereses".
+    names: {
+      interest: "intereses",
+      late_interest: "mora",
+      fee: "cuota de manejo",
+      conversion: "comisiones por cambio de moneda",
+    },
+    and: "y",
+    avoid: "Pagar el total antes de la fecha límite evita los intereses.",
+    apart: "Es lo que cobró tu tarjeta aparte de tus compras.",
+  },
+  cardPaymentsWithoutStatement: {
+    // "2 pagos a una tarjeta cuyo extracto no tenemos"
+    title: {
+      one: "pago a una tarjeta cuyo extracto no tenemos",
+      other: "pagos a una tarjeta cuyo extracto no tenemos",
+    },
+    note: "Súbelo para ver en qué gastaste.",
+  },
 } as const;

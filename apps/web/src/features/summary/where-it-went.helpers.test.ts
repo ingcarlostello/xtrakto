@@ -49,15 +49,17 @@ const summaryOf = (
   {
     period = QUARTER,
     fixedPayments = [],
+    account = ACCOUNT,
   }: {
     period?: MovementPeriod;
     fixedPayments?: readonly RecurringPayment[];
+    account?: AccountRow;
   } = {},
 ): AccountSummary => {
   const movements = rows.map(movement);
   return {
-    accounts: [ACCOUNT],
-    account: ACCOUNT,
+    accounts: [account],
+    account,
     quarters: [],
     cycles: null,
     years: [],
@@ -306,5 +308,65 @@ describe("spendingTiles", () => {
         ]),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("a card's costs (12.5a)", () => {
+  const CARD: AccountRow = {
+    id: "c1",
+    bankId: "bancolombia",
+    accountType: "credit_card",
+    last4: "1234",
+  };
+  const INTEREST = ["taxes_and_fees", "card_interest"] as const;
+  const LATE = ["taxes_and_fees", "card_late_interest"] as const;
+  const CARD_FEE = ["taxes_and_fees", "card_fee"] as const;
+  const CONVERSION = ["taxes_and_fees", "card_conversion"] as const;
+  const PURCHASE = ["other_spending", "unknown_merchant"] as const;
+  // Four categories that weigh more than the card's costs.
+  const BIGGER: readonly Row[] = [
+    ["2026-07-05", -30_000_000, "AVANCE CAJERO CENTRO", CASH],
+    ["2026-07-06", -20_000_000, "SUPERMERCADO EL ARCO", GROCERIES],
+    ["2026-07-07", -15_000_000, "TRANSF A Juan Perez", TRANSFER],
+    ["2026-07-08", -10_000_000, "TIENDA EJEMPLO", PURCHASE],
+  ];
+  const tileOf = (rows: readonly Row[]) =>
+    spendingTiles(summaryOf(rows, { account: CARD })).find(
+      ({ categoryId }) => categoryId === "taxes_and_fees",
+    );
+
+  it("names each cost, and to check them however small when it charged interest", () => {
+    expect(
+      tileOf([
+        ...BIGGER,
+        ["2026-07-31", -4_500_030, "INTERESES CORRIENTES", INTEREST],
+        ["2026-07-31", -120_000, "INTERESES DE MORA", LATE],
+        ["2026-07-31", -3_290_000, "CUOTA DE MANEJO", CARD_FEE],
+      ]),
+    ).toEqual({
+      categoryId: "taxes_and_fees",
+      title: "Costos del banco · revisar",
+      amount: "$79.100,30",
+      note: "10% de tu gasto real. Intereses $45.000,30, mora $1.200 y cuota de manejo $32.900. Pagar el total antes de la fecha límite evita los intereses.",
+      needsAttention: true,
+    });
+  });
+
+  it("names them plainly without interest, only while they weigh among the most", () => {
+    const conversions: readonly Row[] = [
+      ["2026-07-12", -153_000, "COMISION POR CAMBIO DE MONEDA", CONVERSION],
+      ["2026-07-20", -20_000, "COMISION POR CAMBIO DE MONEDA", CONVERSION],
+    ];
+    expect(
+      tileOf([
+        ["2026-07-05", -30_000_000, "AVANCE CAJERO CENTRO", CASH],
+        ...conversions,
+      ]),
+    ).toMatchObject({
+      title: "Costos del banco",
+      note: "1% de tu gasto real. Comisiones por cambio de moneda $1.730. Es lo que cobró tu tarjeta aparte de tus compras.",
+      needsAttention: false,
+    });
+    expect(tileOf([...BIGGER, ...conversions])).toBeUndefined();
   });
 });

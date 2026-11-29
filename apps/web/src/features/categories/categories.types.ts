@@ -31,6 +31,8 @@ export type AccountCategories = PagePeriodChoices & {
   readonly rules: readonly UserCategoryRule[];
   /** The cards its payments on the period's days reached (12.3e); none on a card. */
   readonly paidCards: readonly AccountRow[];
+  /** Its payments to a card that met none, whose statement is missing (12.5a); none on a card. */
+  readonly paymentsWithoutCard: number;
 };
 
 /** A way from a row of "Movido no es gasto" to where its money went (12.3e). */
@@ -69,6 +71,8 @@ export type MovedRow = {
   readonly note?: string;
   /** The cards a card payment's row reached (12.3e). */
   readonly links?: readonly MovedLink[];
+  /** Its payments to a card whose statement is missing, and to upload it (12.5a). */
+  readonly withoutStatement?: string;
 };
 
 /** "Movido no es gasto" (docs/ui/v8-05). */

@@ -62,13 +62,37 @@ export type RecurringRoseInsight = {
   readonly riseMinor: AmountMinor;
 };
 
+/** What a card charges beside its purchases, each by what it is (12.5a). */
+export type CardCost = "interest" | "late_interest" | "fee" | "conversion";
+
+/** What a card charged beside its purchases in a period (12.5a). */
+export type CardCostsInsight = {
+  readonly kind: "card_costs";
+  /** Each it charged, interest first: negative totals, as its movements are. */
+  readonly costs: readonly {
+    readonly cost: CardCost;
+    readonly total: MovementTotal;
+  }[];
+};
+
+/**
+ * A savings account's payments to a card that met no card's movement
+ * (12.3e): their card's statement is missing (12.5a).
+ */
+export type CardPaymentsWithoutStatementInsight = {
+  readonly kind: "card_payments_without_statement";
+  readonly count: number;
+};
+
 /** A fact of a period worth a look ("Para revisar"), with its numbers. */
 export type Insight =
   | GmfTaxInsight
   | SavingsYieldInsight
   | NoDetailInsight
   | NewRecurringInsight
-  | RecurringRoseInsight;
+  | RecurringRoseInsight
+  | CardCostsInsight
+  | CardPaymentsWithoutStatementInsight;
 
 /** An insight in words, as its tile reads it (design-system.md §9). */
 export type InsightText = {

@@ -244,6 +244,8 @@ export type {
 export { placesOf } from "./places/places.helpers";
 export type { Place } from "./places/places.types";
 export {
+  cardCostsInsight,
+  cardPaymentsWithoutStatementInsight,
   cashInsight,
   gatewaysInsight,
   gmfTaxInsight,

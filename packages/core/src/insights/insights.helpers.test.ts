@@ -9,6 +9,8 @@ import type {
 } from "../recurring/recurring.types";
 import type { SummaryMovement } from "../summary/summary.types";
 import {
+  cardCostsInsight,
+  cardPaymentsWithoutStatementInsight,
   cashInsight,
   gatewaysInsight,
   gmfTaxInsight,
@@ -331,5 +333,70 @@ describe("risenRecurringInsights", () => {
 
   it("finds none when none rose", () => {
     expect(risenRecurringInsights([PHONE])).toEqual([]);
+  });
+});
+
+// A card's movement that counts, as a period's summary reads it; invented.
+const cardMovement = (
+  amountMinor: number,
+  ruleId: CategorizationRuleId | null,
+  categoryId: CategoryId | null = "taxes_and_fees",
+): SummaryMovement => ({
+  date: localDateSchema.parse("2026-09-30"),
+  amountMinor: amountMinorSchema.parse(amountMinor),
+  categoryId,
+  categoryRuleId: ruleId,
+});
+
+const cardTotal = (amountMinor: number, count: number) => ({
+  amountMinor: amountMinorSchema.parse(amountMinor),
+  count,
+});
+
+describe("cardCostsInsight", () => {
+  it("names each cost a card charged by the rule that named it, interest first", () => {
+    expect(
+      cardCostsInsight([
+        cardMovement(-153_000, "card_conversion"),
+        cardMovement(-3_290_000, "card_fee"),
+        cardMovement(-120_000, "card_late_interest"),
+        cardMovement(-4_500_030, "card_interest"),
+        cardMovement(-20_000, "card_conversion"),
+        // A purchase, and interest the user moved out of the bank's costs.
+        cardMovement(-8_540_000, "unknown_merchant", "other_spending"),
+        cardMovement(-100_000, "card_interest", "other_spending"),
+      ]),
+    ).toEqual({
+      kind: "card_costs",
+      costs: [
+        { cost: "interest", total: cardTotal(-4_500_030, 1) },
+        { cost: "late_interest", total: cardTotal(-120_000, 1) },
+        { cost: "fee", total: cardTotal(-3_290_000, 1) },
+        { cost: "conversion", total: cardTotal(-173_000, 2) },
+      ],
+    });
+  });
+
+  it("says nothing when the card charged nothing beside its purchases", () => {
+    expect(
+      cardCostsInsight([
+        cardMovement(-8_540_000, "unknown_merchant", "other_spending"),
+        cardMovement(
+          50_000_000,
+          "card_payment_received",
+          "credit_card_payment",
+        ),
+      ]),
+    ).toBeUndefined();
+  });
+});
+
+describe("cardPaymentsWithoutStatementInsight", () => {
+  it("counts the payments to a card whose statement is missing, and says nothing without", () => {
+    expect(cardPaymentsWithoutStatementInsight(2)).toEqual({
+      kind: "card_payments_without_statement",
+      count: 2,
+    });
+    expect(cardPaymentsWithoutStatementInsight(0)).toBeUndefined();
   });
 });

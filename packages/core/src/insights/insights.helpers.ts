@@ -1,5 +1,6 @@
 import type { CategoryId } from "../categories/category.types";
 import { GMF_TAX_RULE_ID } from "../categorization/categorization.constants";
+import type { CategorizationRuleId } from "../categorization/categorization.types";
 import { compareLocalDates, daysBetween } from "../dates/date.helpers";
 import type { CalendarMonth, LocalDate, Period } from "../dates/date.types";
 import { isAmountMinor, sumAmounts } from "../money/money.helpers";
@@ -8,6 +9,9 @@ import type { RecurringPayment } from "../recurring/recurring.types";
 import { totalOfMovements } from "../summary/summary.helpers";
 import type { SummaryMovement } from "../summary/summary.types";
 import type {
+  CardCost,
+  CardCostsInsight,
+  CardPaymentsWithoutStatementInsight,
   GmfTaxInsight,
   NewRecurringInsight,
   NoDetailInsight,
@@ -172,3 +176,44 @@ export const risenRecurringInsights = (
       ];
     })
     .sort((a, b) => b.percent - a.percent || b.riseMinor - a.riseMinor);
+
+// Each cost by the card's rule that names it (12.3a), in the order a tile
+// names them.
+const CARD_COST_RULES: readonly (readonly [CardCost, CategorizationRuleId])[] =
+  [
+    ["interest", "card_interest"],
+    ["late_interest", "card_late_interest"],
+    ["fee", "card_fee"],
+    ["conversion", "card_conversion"],
+  ];
+const CARD_COSTS_CATEGORY: CategoryId = "taxes_and_fees";
+
+/**
+ * What a card charged in a period beside its purchases (12.5a): its
+ * interest, late interest, fee and conversion charges, by the rules that
+ * named them, while they're still the bank's costs. None when it charged
+ * none.
+ */
+export const cardCostsInsight = (
+  movements: readonly SummaryMovement[],
+): CardCostsInsight | undefined => {
+  const costs = CARD_COST_RULES.flatMap(([cost, ruleId]) => {
+    const charged = movements.filter(
+      (m) =>
+        m.categoryRuleId === ruleId && m.categoryId === CARD_COSTS_CATEGORY,
+    );
+    return charged.length === 0
+      ? []
+      : [{ cost, total: totalOfMovements(charged) }];
+  });
+  return costs.length === 0 ? undefined : { kind: "card_costs", costs };
+};
+
+/**
+ * A savings account's payments to a card whose statement is missing
+ * (12.5a): those that met no card's movement. None without.
+ */
+export const cardPaymentsWithoutStatementInsight = (
+  count: number,
+): CardPaymentsWithoutStatementInsight | undefined =>
+  count === 0 ? undefined : { kind: "card_payments_without_statement", count };

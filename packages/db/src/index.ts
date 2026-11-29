@@ -91,6 +91,7 @@ export {
 export {
   type CardPaymentCandidates,
   type CardPaymentPair,
+  countPaymentsWithoutCard,
   findCardPaymentPair,
   linkCardPayments,
   listCardPaymentCandidates,

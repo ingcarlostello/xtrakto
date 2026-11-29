@@ -2566,3 +2566,62 @@ Checked:
 - **Bancolombia's statements saved before 12.4b keep no purchase rate:** the same file again stays out as another version of its period, so "Tu tarjeta" shows one from the next statement. Production's few card statements are the private beta's.
 - **An excess smaller than its bank's rounding** reads "En el tope", never past the usury.
 - **Size:** about 410 lines of code added and 30 deleted, without tests, comments or blank lines (350 to 450 estimated). It lands in six commits of one pull request.
+
+## 12.5a What a card costs and what's due
+
+_2026-11-27_
+
+A card now says what it cost and how long is left to pay. Bancolombia's September charged $45.000,30 of interest, $1.200 of late interest and its $32.900 fee: "Dónde se fue más" shows "Costos del banco · revisar" on the attention surface, with "Intereses $45.000,30, mora $1.200 y cuota de manejo $32.900. Pagar el total antes de la fecha límite evita los intereses.". Its November, due on 15 December, reads "Te quedan 18 días." under the due date in "Tu tarjeta". A savings account that paid a card whose statement isn't uploaded reads, in Categorías under "Pago de tarjetas", "2 pagos a una tarjeta cuyo extracto no tenemos. Súbelo para ver en qué gastaste.", with "Ir a Subir".
+
+- **Decided with the human:**
+  - the costs in "Dónde se fue más"'s "Costos del banco" tile, to check however small when the card charged interest or late interest;
+  - how long is left in "Tu tarjeta" while it's due;
+  - the request for a card's statement in Categorías.
+- **Core** (`@xtrakto/core`), two insights as 6.6's:
+  - `cardCostsInsight`: each cost by the card rule that named it (interest, late interest, fee, conversion charges), while it's still "Costos del banco", interest first;
+  - `cardPaymentsWithoutStatementInsight`;
+  - `insightText` writes both, the costs needing a look with interest or late interest.
+- **The database:** `countPaymentsWithoutCard` counts a savings account's card payments on the period's days that met no card's movement and wait for no review.
+- **The app:**
+  - the card's "Costos del banco" tile reads its insight, and joins the tiles when it needs a look, as the 4x1000's does;
+  - "Tu tarjeta" takes today in Bogotá from the page, as Pagos fijos's calendar does;
+  - Categorías' "Pago de tarjetas" row adds the request and "Ir a Subir" after 12.3e's links to the cards.
+
+10 new tests: 5 in core (1,116 there), 1 in db (318 there) and 4 in the app (1,726 there):
+
+- core:
+  - each cost by its rule, interest first, without one the user moved out of the bank's costs;
+  - nothing without costs;
+  - the payments without their card's statement, and none at 0;
+  - the words of both, late interest alone needing a look too.
+- db: the count, before and after the PSE payment pairs, and in the months before and after.
+- the app:
+  - the card's tile with interest, to check however small;
+  - without interest, plain and only among the most;
+  - the days left on four days;
+  - the request on the card row alone, and the count from the database.
+
+Checked:
+
+- **The human's real statements,** with counts only: no "SEGURO" in any of the four; Bancolombia's charges interest, Nu's conversion charges, and one of Nu's interest and late interest.
+- **In a local browser** (headless, a fresh Clerk test user with the dev seed's invented rows; Bancolombia's invented September moved to November and uploaded through the screen, due on 15 December), 17 checks, all passed:
+  - September's costs to check on the attention surface, and its due date passed saying nothing;
+  - November's "Te quedan 18 días.";
+  - Categorías' request with "Ir a Subir", Enter on it opening the upload screen;
+  - every page fitting at 390px and 360px.
+  - The test user and its rows were deleted afterwards, and the local database's counts are back to what they were.
+- **Eighteen deliberate bugs,** one at a time, each failing a test:
+  - the costs never joining the tiles, joining them without interest, or checked as a savings account's 4x1000;
+  - a card's tile without its costs;
+  - the days counted backwards, a passed date still counted, one day said as many;
+  - the request never made, made on every moved row, or Categorías counting none;
+  - a cost the user moved out still counted, the costs out of order, late interest taken for interest, late interest alone needing no look;
+  - a request at 0;
+  - a payment waiting for review, a paired one, or another period's counted.
+  - Writing them showed that late interest alone and the request on another row would have passed; and running them, that the count had no month after its payments to check its period's last day. Each test gained what catches it.
+
+**Deviations and follow-ups:**
+
+- **Insurance isn't read,** since no statement has printed one; a rule comes with the first that does.
+- **"What's due"** was already in "Tu tarjeta" (12.3c): this phase adds how long is left.
+- **Size:** about 250 lines of code added and 34 deleted, without tests, comments or blank lines. It lands in five commits of one pull request.

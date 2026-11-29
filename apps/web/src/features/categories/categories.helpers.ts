@@ -1,5 +1,6 @@
 import {
   type AmountMinor,
+  cardPaymentsWithoutStatementInsight,
   type CategoryMoved,
   type CategoryTotal,
   categoryKind,
@@ -136,15 +137,39 @@ export const paidCardLinks = ({
     href: summaryHref({ accountId: card.id, period }),
   }));
 
+// "2 pagos a una tarjeta cuyo extracto no tenemos. Súbelo para ver en qué
+// gastaste." (12.5a); nothing when every payment met its card.
+const withoutStatementText = (count: number): string | undefined => {
+  const insight = cardPaymentsWithoutStatementInsight(count);
+  if (insight === undefined) return undefined;
+  const { title, note } = insightText(insight);
+  return `${title}. ${note}`;
+};
+
+// The card payments' row's ways on: the cards its payments reached (12.3e),
+// and its payments whose card's statement is missing (12.5a).
+const cardRowExtras = (
+  cardLinks: readonly MovedLink[],
+  paymentsWithoutCard: number,
+) => {
+  const withoutStatement = withoutStatementText(paymentsWithoutCard);
+  return {
+    ...(cardLinks.length > 0 ? { links: cardLinks } : {}),
+    ...(withoutStatement === undefined ? {} : { withoutStatement }),
+  };
+};
+
 /**
  * "Movido no es gasto" (docs/ui/v8-05): where money only moved, the most
  * first, each with its bar against the most, and then what came back,
  * which isn't income. The card payments' row leads to the cards they
- * reached (12.3e).
+ * reached (12.3e), and asks for the statement of those its payments didn't
+ * reach (12.5a).
  */
 export const movedView = (
   { kinds, movedByCategory }: PeriodSummary,
   cardLinks: readonly MovedLink[] = [],
+  paymentsWithoutCard = 0,
 ): MovedView => {
   const out = movedByCategory.filter((moved) => moved.out.count > 0);
   const most = out[0]?.out.amountMinor ?? 0;
@@ -158,8 +183,8 @@ export const movedView = (
         label: MOVED_LABELS[categoryId] ?? categoryLabel(categoryId),
         amount: signed(moved.amountMinor),
         barPercent: barOf(moved.amountMinor, most),
-        ...(categoryId === "credit_card_payment" && cardLinks.length > 0
-          ? { links: cardLinks }
+        ...(categoryId === "credit_card_payment"
+          ? cardRowExtras(cardLinks, paymentsWithoutCard)
           : {}),
       })),
       ...(back.count > 0
