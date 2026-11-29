@@ -22,6 +22,7 @@ import { toUserId } from "../user-context/user-context.helpers";
 import { withUserContext } from "../user-context/user-context.queries";
 import type { UserId } from "../user-context/user-context.types";
 import {
+  countPaymentsWithoutCard,
   findCardPaymentPair,
   linkCardPayments,
   listCardPaymentCandidates,
@@ -197,6 +198,39 @@ describe.skipIf(!testDatabase)("a card's payments across accounts", () => {
     expect(await movementOf(userId, PAYMENT)).toMatchObject({
       paidCardMovementId: null,
     });
+  });
+
+  it("counts the payments to a card that met no card's movement, once they wait for no review (12.5a)", async () => {
+    const { userId, savings } = await personWhoPaid();
+    // A card payment the rules are sure of, which no card of the user's
+    // received.
+    await save(
+      userId,
+      savings,
+      await preparedExport([
+        {
+          date: "2026-09-20",
+          amount: -30_000_000,
+          description: "PAGO SUC VIRT TC MASTERCARD",
+        },
+      ]),
+    );
+    const countIn = (period: typeof SEPTEMBER) =>
+      withUserContext(app.db, userId, (ctx) =>
+        countPaymentsWithoutCard(ctx, { accountId: savings, period }),
+      );
+
+    // The PSE payment to Nu waits for review until it pairs.
+    expect(await countIn(SEPTEMBER)).toBe(1);
+    await pairAll(userId);
+    expect(await countIn(SEPTEMBER)).toBe(1);
+    // Neither the month after nor the month before.
+    for (const [from, to] of [
+      ["2026-10-01", "2026-10-31"],
+      ["2026-08-01", "2026-08-31"],
+    ] as const) {
+      expect(await countIn(periodSchema.parse({ from, to }))).toBe(0);
+    }
   });
 
   it("never pairs another user's", async () => {

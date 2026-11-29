@@ -194,6 +194,38 @@ export const findCardPaymentPair = async (
 };
 
 /**
+ * How many of a savings account's payments to a card on the period's days
+ * met no card's movement (12.3e) and wait for no review (12.5a): the card's
+ * statement they paid is missing.
+ */
+export const countPaymentsWithoutCard = async (
+  { tx, userId }: UserContext,
+  {
+    accountId,
+    period,
+  }: { readonly accountId: string; readonly period: Period },
+): Promise<number> => {
+  const [row] = await tx
+    .select({ count: sql<number>`count(*)::int` })
+    .from(transactions)
+    .innerJoin(statements, eq(statements.id, transactions.statementId))
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        eq(transactions.accountId, accountId),
+        gte(transactions.date, period.from),
+        lte(transactions.date, period.to),
+        countedMovement,
+        eq(transactions.categoryId, CARD_PAYMENT),
+        sql`${transactions.amountMinor} < 0`,
+        isNull(transactions.paidCardMovementId),
+        eq(transactions.isPendingReview, false),
+      ),
+    );
+  return row?.count ?? 0;
+};
+
+/**
  * The cards an account's payments on the period's days reached, by their
  * pairs (12.3e), each once, in a stable order.
  */
