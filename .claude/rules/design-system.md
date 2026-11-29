@@ -458,6 +458,12 @@ As Phase 12.3c builds it (`YourCard`, on a card's summary, built from v8's piece
   - **Past the usury,** that line becomes a row on the attention surface (`--radius-md`, padding 12px 16px) with the 9px orange dot, in Caption `--text-secondary`: "Esta tasa pasa la usura de oct 2026: 28,34% efectivo anual. Por ley no puede cobrar más: pídele a tu banco que la revise."
   - **A purchase in installments' detail** adds, after "Te falta pagar", "Tasa" ("1,90% al mes · 25,34% efectivo anual") and "Usura de oct 2026" ("28,34% efectivo anual · por debajo", or "· en el tope"), from the statement its installment comes from. Past the usury, the attention row follows the facts in the usury fact's place.
   - A rate shows only where its statement prints it, so a Bancolombia statement saved before 12.4b shows none; the comparison shows only where the month's usury is saved.
+- **What a card costs and what's due** (Phase 12.5a, built from v8's pieces and shown to the human; decided with the human):
+  - **"Tu tarjeta":** while its payment is due, a Caption `--text-muted` line under "Fecha límite de pago: 15 de octubre" says how long is left, by today in Bogotá: "Te quedan 12 días." ("Te queda 1 día.", "Vence hoy."). Once the date passed it says nothing, since the next statement says what was paid.
+  - **"Dónde se fue más":** a card's "Costos del banco" tile names what each cost was: "Intereses $45.000, mora $1.200 y cuota de manejo $32.900.", interest first, then late interest, the card's fee and its conversion charges ("comisiones por cambio de moneda"). A card's insurance isn't read, since no statement has printed one.
+  - **With interest or late interest,** the tile is "Costos del banco · revisar", on the attention surface and among the tiles however small, as the 4x1000's is. Its note adds "Pagar el total antes de la fecha límite evita los intereses.".
+  - **Without them,** the tile shows only when its category weighs among the most, and adds "Es lo que cobró tu tarjeta aparte de tus compras.".
+  - **Categorías:** "Pago de tarjetas" in a savings account's "Movido no es gasto" may have payments that met no card's movement and wait for no review. Under its cards' links it then says "2 pagos a una tarjeta cuyo extracto no tenemos. Súbelo para ver en qué gastaste." ("1 pago…", Meta `--text-muted`), with the link "Ir a Subir" (Manrope 600 14px, `--primary`) to the upload screen.
 
 ### Status pill
 
