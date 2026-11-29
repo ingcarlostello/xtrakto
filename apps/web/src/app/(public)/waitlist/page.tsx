@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import {
   JoinLink,
   WaitlistFooter,
@@ -37,6 +38,12 @@ export default function WaitlistPage() {
         <BenefitsSection />
       </main>
       <WaitlistFooter />
+      {/* Temporary: askit.site widget for a production test; remove when it ends. */}
+      <Script
+        src="https://askit.site/widget.js"
+        data-key="pk_9afcc21d99064c17b35f"
+        strategy="afterInteractive"
+      />
     </div>
   );
 }
